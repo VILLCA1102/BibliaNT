@@ -1,0 +1,94 @@
+name: Generar APK SIN ERROR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v5
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Revisar Android SDK disponible
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls -la "$ANDROID_HOME" || true
+          ls -la "$ANDROID_HOME/platforms" || true
+
+          SDKMANAGER=""
+          for p in \
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "$ANDROID_HOME/cmdline-tools/bin/sdkmanager" \
+            "$ANDROID_HOME/tools/bin/sdkmanager"; do
+            if [ -x "$p" ]; then SDKMANAGER="$p"; break; fi
+          done
+
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Usando sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "sdkmanager no encontrado; usaré el SDK preinstalado del runner."
+          fi
+
+      - name: Preparar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Encontrar proyecto Android
+        id: proyecto
+        shell: bash
+        run: |
+          SETTINGS=$(find . -type f -name settings.gradle -print -quit)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: No se encontró settings.gradle"
+            find . -maxdepth 5 -type f | sort | head -300
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "Proyecto encontrado: $PROJECT_DIR"
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Archivos principales:"
+          find "$PROJECT_DIR" -maxdepth 3 -type f | sort | head -200
+
+      - name: Compilar APK
+        shell: bash
+        working-directory: ${{ steps.proyecto.outputs.dir }}
+        run: |
+          echo "Carpeta actual: $(pwd)"
+          gradle --version
+          gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Verificar APK
+        shell: bash
+        run: |
+          APK=$(find . -type f -name app-debug.apk -print -quit)
+          if [ -z "$APK" ]; then
+            echo "ERROR: La compilación terminó pero no se encontró app-debug.apk"
+            find . -path '*build/outputs*' -type f -print || true
+            exit 1
+          fi
+          echo "APK encontrado: $APK"
+          ls -lh "$APK"
+
+      - name: Descargar APK terminado
+        uses: actions/upload-artifact@v4
+        with:
+          name: Biblia-Principios-NT-APK
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          if-no-files-found: error
+          retention-days: 7
