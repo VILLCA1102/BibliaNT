@@ -1,0 +1,21 @@
+BIBLIA DE PRINCIPIOS NT - PROYECTO ANDROID LIMPIO
+
+Este proyecto ya contiene:
+- Reina-Valera 1960 dentro de la aplicación.
+- Solo Nuevo Testamento.
+- Principios por capítulo y versículo.
+- Control de capítulos leídos.
+- Porcentaje total del Nuevo Testamento.
+- Porcentaje por libro.
+- Historial de veces que terminaste cada libro.
+- Versículo diario.
+- Funcionamiento sin internet una vez instalado.
+
+Para generar el APK en GitHub:
+1. Crea un repositorio NUEVO y vacío.
+2. Descomprime ESTE ZIP.
+3. Sube TODO LO QUE ESTÁ DENTRO de la carpeta a la RAÍZ del repositorio.
+4. Debes ver directamente: app, .github, build.gradle, settings.gradle, gradle.properties.
+5. Ve a Actions -> Generar APK -> Run workflow.
+6. Cuando salga verde, abre la ejecución y descarga el artifact Biblia-Principios-NT-APK.
+7. Dentro encontrarás app-debug.apk.
